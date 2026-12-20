@@ -8,10 +8,12 @@ import com.company.mapper.UserMapper;
 import com.company.repository.UserRepository;
 import com.company.service.UserService;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 @Service
 @Transactional
@@ -44,15 +46,16 @@ public class UserServiceImpl implements UserService {
         return userMapper.toResponse(savedUser);
     }
 
-    // GET ALL USERS
+    // GET ALL USERS (PAGINATED)
     @Override
     @Transactional(readOnly = true)
-    public List<UserResponse> getAllUsers() {
+    public Page<UserResponse> getAllUsers(int page, int size) {
+        int safePage = Math.max(page, 0);
+        int safeSize = size > 0 ? size : 20;
+        Pageable pageable = PageRequest.of(safePage, safeSize, Sort.by("id").ascending());
 
-        return userRepository.findAll()
-                .stream()
-                .map(userMapper::toResponse)
-                .toList();
+        return userRepository.findAll(pageable)
+                .map(userMapper::toResponse);
     }
 
     // GET USER BY ID
@@ -101,5 +104,12 @@ public class UserServiceImpl implements UserService {
                         new RuntimeException("User not found with id: " + id));
 
         userRepository.delete(user);
+    }
+
+    // CHECK EMAIL AVAILABILITY
+    @Override
+    @Transactional(readOnly = true)
+    public boolean isEmailAvailable(String email) {
+        return !userRepository.existsByEmail(email);
     }
 }
